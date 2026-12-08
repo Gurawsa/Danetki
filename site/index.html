@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Данетка дня</title>
+<meta name="description" content="Каждый день новая данетка: загадка, которую разгадывают вопросами «да» или «нет». Для детей, семьи и взрослых.">
+<meta property="og:title" content="Данетка дня">
+<meta property="og:description" content="Новая загадка «да/нет» каждый день: для детей, семьи и взрослых.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one narrow column. Tabs: Сегодня / Каталог / Админка. "Да" and "нет" are the two signal colours, the lamp yellow marks actions and stars. */
+:root {
+  --bg: #e9eef5;
+  --card: #ffffff;
+  --ink: #1b2340;
+  --muted: #5d6685;
+  --line: #d3dae6;
+  --lamp: #e9a826;
+  --lamp-soft: #fbefd2;
+  --yes: #2f8a5b;
+  --no: #c4473a;
+  --display: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111628; --card: #1b2240; --ink: #e9ecf6; --muted: #9aa3c2; --line: #2c3458;
+    --lamp: #f3c159; --lamp-soft: #3a3423; --yes: #5cc28c; --no: #ef7b6e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111628; --card: #1b2240; --ink: #e9ecf6; --muted: #9aa3c2; --line: #2c3458;
+  --lamp: #f3c159; --lamp-soft: #3a3423; --yes: #5cc28c; --no: #ef7b6e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.55; }
+main { max-width: 680px; margin: 0 auto; padding: 22px 16px 48px; display: grid; gap: 16px; }
+header { display: grid; gap: 4px; }
+.logo { font-family: var(--display); font-weight: 700; font-size: 28px; letter-spacing: -0.01em; margin: 0; line-height: 1.15; }
+.logo .y { color: var(--yes); } .logo .n { color: var(--no); }
+.tag { color: var(--muted); margin: 0; font-size: 15px; }
+
+nav.tabs { display: flex; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+nav.tabs a { flex: 1; text-align: center; text-decoration: none; font-weight: 600; font-size: 15px; padding: 9px 8px; border-radius: 10px; color: var(--muted); }
+nav.tabs a[aria-current="page"] { background: var(--ink); color: var(--bg); }
+
+.view { display: grid; gap: 16px; }
+.datebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.datebar .when { text-align: center; flex: 1; }
+.datebar .when b { display: block; font-weight: 600; }
+.datebar .when span { color: var(--muted); font-size: 14px; }
+.iconbtn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 20px; cursor: pointer; }
+.iconbtn:disabled { opacity: .35; cursor: default; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: inherit; font-size: 14px; font-weight: 600; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip .cnt { font-weight: 400; color: var(--muted); margin-left: 4px; }
+.chip[aria-pressed="true"] .cnt { color: inherit; opacity: .7; }
+.chip.empty { opacity: .5; }
+.pill { font-size: 13px; font-weight: 600; padding: 1px 9px; border-radius: 99px; background: var(--lamp-soft); color: var(--ink); white-space: nowrap; }
+.fgroup { display: grid; gap: 6px; }
+.fgroup .glbl { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: grid; gap: 12px; }
+.meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; flex-wrap: wrap; }
+.meta .pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.card h2 { font-family: var(--display); font-weight: 500; font-size: 22px; line-height: 1.25; margin: 0; text-wrap: balance; }
+.pbody { display: grid; gap: 12px; }
+.cond { margin: 0; font-size: 19px; }
+.stack { display: grid; gap: 8px; }
+.stack:empty { display: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { font: inherit; font-weight: 600; font-size: 15px; padding: 9px 15px; border-radius: 12px; cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+.btn.primary { background: var(--lamp); border-color: var(--lamp); color: #1b2340; }
+.btn.danger { border-color: var(--no); color: var(--no); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.done { border-color: var(--yes); color: var(--yes); }
+.reveal { border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; }
+.hint { background: var(--lamp-soft); }
+.answer { border: 2px solid var(--yes); }
+.reveal .lbl { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.reveal p { margin: 0; }
+
+.rating { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
+.stars { display: flex; gap: 2px; }
+.star { font-size: 26px; line-height: 1; background: none; border: 0; padding: 2px 3px; cursor: pointer; color: var(--line); }
+.star.on { color: var(--lamp); }
+.star:disabled { cursor: default; }
+.rmeta { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+.toolbar { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+input[type="search"], input[type="text"], textarea, select {
+  font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; width: 100%;
+}
+textarea { resize: vertical; min-height: 80px; }
+.found { color: var(--muted); font-size: 14px; margin: 0; }
+
+.list { display: grid; gap: 8px; }
+.item { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.item > button.head { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; padding: 14px 16px; display: grid; gap: 6px; }
+.item > button.head:focus-visible { outline: 3px solid var(--lamp); outline-offset: -3px; }
+.item .row1 { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.item .ttl { font-weight: 600; font-size: 17px; }
+.item .mini { color: var(--muted); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.item .mini b { color: var(--lamp); }
+.item .pbody { padding: 0 16px 16px; }
+
+.stats { display: flex; gap: 10px; }
+.stat { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.stat b { font-family: var(--display); font-size: 22px; font-variant-numeric: tabular-nums; display: block; }
+.stat span { color: var(--muted); font-size: 13px; }
+
+.rules { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 8px; }
+.rules h3, .card h3 { margin: 0; font-size: 16px; }
+.rules ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--muted); }
+.answers { display: flex; gap: 6px; flex-wrap: wrap; }
+.answers span { font-weight: 600; font-size: 14px; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); }
+.answers .a1 { color: var(--yes); border-color: var(--yes); } .answers .a2 { color: var(--no); border-color: var(--no); }
+
+.field { display: grid; gap: 4px; }
+.field label, .field .flbl { font-size: 14px; font-weight: 600; }
+.field small { color: var(--muted); font-size: 13px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.checks label { font-weight: 400; display: flex; gap: 6px; align-items: center; font-size: 15px; }
+.arow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.arow:last-child { border-bottom: 0; }
+.arow .sub { color: var(--muted); font-size: 13px; }
+.tagdel { font: inherit; font-size: 14px; padding: 4px 6px 4px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: inline-flex; gap: 6px; align-items: center; }
+.tagdel button { all: unset; cursor: pointer; padding: 0 6px; color: var(--muted); border-radius: 99px; }
+.tagdel button.armed { background: var(--no); color: #fff; }
+.addtag { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+.note { color: var(--muted); font-size: 14px; margin: 0; }
+
+a.btn { text-decoration: none; display: inline-block; }
+.support { border-color: var(--lamp); }
+footer.foot { color: var(--muted); font-size: 13px; text-align: center; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: calc(100% - 32px); }
+.toast.show { opacity: 1; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+@media (max-width: 420px) { .logo { font-size: 24px; } .cond { font-size: 18px; } .addtag { grid-template-columns: 1fr; } .toolbar { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 class="logo">Данетка <span class="y">да</span>/<span class="n">нет</span></h1>
+    <p class="tag">Вы читаете условие, остальные задают вопросы.</p>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <div id="view" class="view"></div>
+  <p class="note" id="status"></p>
+  <footer class="foot">Данетка дня · новая загадка каждый день</footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ================= НАСТРОЙКИ — меняются только здесь ================= */
+const CONFIG = {
+  // Ссылка на вашу страницу Ko-fi / Buy Me a Coffee. Пусто — кнопка поддержки скрыта.
+  SUPPORT_URL: "",
+  SUPPORT_TEXT: "Угостить автора кофе",
+  // Supabase для оценок звёздами. Пусто — звёзды скрыты.
+  SUPABASE_URL: "",       // вида https://abcd1234.supabase.co
+  SUPABASE_ANON_KEY: ""   // ключ «anon public» из Project Settings → API
+};
+/* ===================================================================== */
+
+/* ---------- Данетки и категории ---------- */
+const BUNDLED_TAGS = [
+  { id: "age-small", label: "Малышам", group: "Возраст", order: 1 },
+  { id: "age-kids", label: "Детям", group: "Возраст", order: 2 },
+  { id: "age-adult", label: "Взрослым", group: "Возраст", order: 3 },
+  { id: "mood-funny", label: "Смешные", group: "Настроение", order: 1 },
+  { id: "mood-scary", label: "Страшные", group: "Настроение", order: 2 },
+  { id: "type-trick", label: "С подвохом", group: "Тип", order: 1 },
+  { id: "type-logic", label: "Логика", group: "Тип", order: 2 },
+  { id: "type-life", label: "Житейские", group: "Тип", order: 3 }
+];
+const BUNDLED = [
+  { id: "p001", title: "Вещи на траве", q: "Во дворе на траве лежат морковка, несколько угольков и старый шарф. Их никто не терял и не выбрасывал. Что случилось?", hints: ["Это случилось весной.", "Ещё вчера все эти вещи были частью одной фигуры."], a: "Растаял снеговик. Морковка была носом, угольки — глазами и пуговицами, а шарф был у него на шее.", tags: ["age-small", "type-life"] },
+  { id: "p002", title: "Мальчик и лифт", q: "Мальчик живёт на 12-м этаже. Утром он едет на лифте вниз до первого. Вечером доезжает только до 7-го и дальше идёт пешком. Но в дождливые дни он едет до самого 12-го. Почему?", hints: ["Лифт исправен. Дело в самом мальчике.", "Важно, что у него в руках в дождливый день."], a: "Мальчик маленький и дотягивается только до кнопки 7. В дождь у него с собой зонт, и зонтом он нажимает кнопку 12.", tags: ["age-kids", "type-logic"] },
+  { id: "p003", title: "Три апельсина", q: "Два отца и два сына съели три апельсина, и каждому достался целый апельсин. Как так?", hints: ["Людей было не четверо.", "Один из них был и отцом, и сыном."], a: "Их было трое: дедушка, папа и внук. Папа одновременно и отец, и сын.", tags: ["age-kids", "type-logic"] },
+  { id: "p004", title: "Собака и миска", q: "Собака сидит на поводке длиной 3 метра. Миска стоит в 10 метрах от неё. Собака спокойно подошла и поела. Как?", hints: ["Подумайте, к чему привязан поводок."], a: "Поводок ни к чему не привязан.", tags: ["age-small", "type-trick"] },
+  { id: "p005", title: "Высокая лестница", q: "Девочка упала с лестницы высотой 10 метров и даже не ушиблась. Как так?", hints: ["С какой ступеньки она упала?"], a: "Она упала с самой нижней ступеньки.", tags: ["age-small", "type-trick", "mood-funny"] },
+  { id: "p006", title: "Третий ребёнок", q: "У Машиной мамы трое детей: Ниф-Ниф, Наф-Наф и… Как зовут третьего?", hints: ["Перечитайте вопрос с самого начала."], a: "Маша.", tags: ["age-small", "type-trick", "mood-funny"] },
+  { id: "p007", title: "Водитель грузовика", q: "Водитель грузовика двигался против движения по улице с односторонним движением. Полицейский увидел его и только кивнул. Почему он его не остановил?", hints: ["Где в это время был грузовик?"], a: "Водитель шёл пешком по тротуару.", tags: ["age-kids", "type-trick"] },
+  { id: "p008", title: "Прыжок без парашюта", q: "Мужчина выпрыгнул из самолёта без парашюта и остался цел и невредим. Как?", hints: ["Где стоял самолёт?"], a: "Самолёт стоял на земле.", tags: ["age-kids", "type-trick"] },
+  { id: "p009", title: "Дом с южными окнами", q: "Все окна дома смотрят на юг. Мимо прошёл медведь. Какого он цвета?", hints: ["Где на Земле может стоять такой дом?", "Куда ни повернись — везде юг."], a: "Белый. Дом стоит на Северном полюсе: оттуда в любую сторону юг, а там живут белые медведи.", tags: ["age-kids", "type-logic"] },
+  { id: "p010", title: "Ковбой и пятница", q: "Ковбой приехал в город в пятницу, пробыл там три дня и уехал в пятницу. Как так?", hints: ["«Пятница» в этой истории не обязательно день недели."], a: "Его коня звали Пятница.", tags: ["age-kids", "type-trick", "mood-funny"] },
+  { id: "p011", title: "Редкий праздник", q: "Мише исполнилось 12 лет, а в свой настоящий день рождения он праздновал всего три раза. Почему?", hints: ["Загляните в календарь на февраль."], a: "Миша родился 29 февраля, а такой день бывает только раз в четыре года.", tags: ["age-kids", "type-logic"] },
+  { id: "p012", title: "Ромео и Джульетта", q: "Ромео и Джульетта лежат на полу без движения. Вокруг лужа воды и осколки стекла. Рядом сидит кот. Что случилось?", hints: ["Ромео и Джульетта — не люди.", "Раньше они плавали."], a: "Ромео и Джульетта — золотые рыбки. Кот уронил аквариум.", tags: ["age-kids", "type-life"] },
+  { id: "p013", title: "Не близнецы", q: "Две девочки родились в один день у одной мамы, но они не близнецы. Как так?", hints: ["Сколько всего детей родилось в тот день?"], a: "Они тройняшки: у них есть ещё брат или сестра.", tags: ["age-kids", "type-logic"] },
+  { id: "p014", title: "Грузовик под мостом", q: "Грузовик застрял под низким мостом и не может проехать ни вперёд, ни назад. Взрослые долго спорили, а мальчик подсказал простой выход. Какой?", hints: ["Грузовик можно сделать чуть-чуть ниже."], a: "Выпустить немного воздуха из шин. Грузовик опустится и проедет.", tags: ["age-small", "type-life"] },
+  { id: "p015", title: "Мяч-бумеранг", q: "Мальчик бросил мяч. Мяч пролетел немного, остановился и вернулся к нему. Мяч ни обо что не ударялся и ни к чему не привязан. Как?", hints: ["В какую сторону он бросил мяч?"], a: "Он бросил мяч вверх.", tags: ["age-small", "type-logic"] },
+  { id: "p016", title: "Забег", q: "В забеге ты обогнал бегуна, который бежал вторым. Каким ты стал?", hints: ["Не торопитесь говорить «первым»."], a: "Вторым: ты занял место того, кого обогнал.", tags: ["age-kids", "type-trick"] },
+  { id: "p017", title: "Яйцо на крыше", q: "Петух снёс яйцо на самом верху крыши. На какую сторону оно скатится?", hints: ["Кто вообще несёт яйца?"], a: "Ни на какую: петухи яиц не несут.", tags: ["age-small", "type-trick", "mood-funny"] },
+  { id: "p018", title: "Сухие волосы", q: "Человек попал под ливень без зонта, без шапки и без капюшона. Одежда промокла насквозь, а ни один волос на голове не намок. Почему?", hints: ["Сколько волос у него на голове?"], a: "Он лысый.", tags: ["age-small", "type-trick", "mood-funny"] },
+  { id: "p019", title: "Стакан воды", q: "Человек зашёл в бар и попросил стакан воды. Бармен вдруг достал пистолет и навёл на него. Человек сказал «спасибо» и ушёл довольный. Что произошло?", hints: ["Пить ему на самом деле не хотелось.", "У него была мелкая неприятность, которая проходит от испуга."], a: "У человека была икота. Бармен его напугал, икота прошла.", tags: ["age-adult", "type-life", "mood-funny"] },
+  { id: "p020", title: "Ночной звонок", q: "Мужчина проснулся среди ночи, набрал номер, дождался ответа, ничего не сказал, положил трубку и спокойно уснул. Зачем он звонил?", hints: ["Ему что-то мешало спать.", "Звонил он соседу."], a: "Сосед за стеной громко храпел. Звонок его разбудил, и мужчина успел заснуть, пока тот снова не захрапел.", tags: ["age-adult", "type-life", "mood-funny"] },
+  { id: "p021", title: "Хирург", q: "Папа с сыном попали в небольшую аварию. Папа отделался царапинами, а сына повезли в больницу. Хирург посмотрел на мальчика и сказал: «Я не могу его оперировать, это мой сын». Как так?", hints: ["Кто ещё может сказать про мальчика «мой сын»?"], a: "Хирург — мама мальчика.", tags: ["age-adult", "type-logic"] },
+  { id: "p022", title: "Глухой таксист", q: "Пассажир сел в такси и всю дорогу болтал. Водитель только кивал, а в конце показал на уши: мол, я глухой, ничего не слышу. Пассажир сразу понял, что это неправда. Как?", hints: ["Что пассажир сказал в самом начале поездки?"], a: "Пассажир назвал адрес вслух, и таксист привёз его точно туда. Значит, он всё слышал.", tags: ["age-adult", "type-logic"] },
+  { id: "p023", title: "Три выключателя", q: "В комнате за закрытой дверью висит лампочка. Снаружи три выключателя, один из них её включает. Щёлкать можно сколько угодно, а войти в комнату — только один раз. Как узнать нужный выключатель?", hints: ["Лампочку можно не только увидеть, но и потрогать."], a: "Включить первый выключатель на 10 минут, выключить, включить второй и зайти. Горит — второй. Не горит, но тёплая — первый. Холодная — третий.", tags: ["age-kids", "age-adult", "type-logic"] },
+  { id: "p024", title: "Гостиница", q: "Мужчина подъехал на машине к гостинице и сразу понял, что разорился. Что случилось?", hints: ["Машина была совсем маленькой.", "Всё происходило за столом."], a: "Он играл в «Монополию»: его фишка-машинка встала на поле с чужим отелем.", tags: ["age-adult", "type-trick", "mood-funny"] },
+  { id: "p025", title: "Странные цены", q: "В строительном магазине одна штука стоит 50 рублей, двенадцать — 100 рублей, сто сорок четыре — 150 рублей. Что покупает покупатель?", hints: ["Посчитайте, сколько знаков в каждом числе."], a: "Цифры для номера дома: платишь за каждую цифру. «1» — одна цифра, «12» — две, «144» — три.", tags: ["age-adult", "type-logic"] },
+  { id: "p026", title: "Неподвижное колесо", q: "Машина проехала 100 км, и одно её колесо за всё это время ни разу не повернулось. Как так?", hints: ["Колёс у машины больше четырёх."], a: "Это запасное колесо.", tags: ["age-kids", "age-adult", "type-trick"] },
+  { id: "p027", title: "Пять партий", q: "Двое сыграли пять партий в шахматы. Каждый выиграл по три партии, ничьих не было. Как так?", hints: ["С кем они играли?"], a: "Они играли не друг с другом, а каждый со своими соперниками.", tags: ["age-adult", "type-trick"] },
+  { id: "p028", title: "Не тот номер", q: "Женщина сидит в номере отеля. Стук в дверь, заглядывает мужчина: «Ой, простите, я думал, это мой номер» — и уходит. Женщина тут же звонит охране. Почему?", hints: ["Что делает человек, когда возвращается в свой номер?"], a: "В собственный номер не стучат. Мужчина проверял, есть ли кто внутри: скорее всего, это вор.", tags: ["age-adult", "type-logic", "mood-scary"] },
+  { id: "p029", title: "Кольцо в кофе", q: "Кольцо упало в чашку с кофе и осталось совершенно сухим. Как?", hints: ["Кофе бывает не только напитком."], a: "Кофе в чашке был молотый или в зёрнах, а не сваренный.", tags: ["age-kids", "age-adult", "type-trick"] },
+  { id: "p030", title: "Борода", q: "Мужчина каждый день бреется по двадцать раз, а борода у него всё равно есть. Как так?", hints: ["Бреет он не себя."], a: "Он парикмахер и бреет клиентов.", tags: ["age-kids", "age-adult", "type-trick", "mood-funny"] },
+  { id: "p031", title: "Натощак", q: "Сколько орехов можно съесть натощак?", hints: ["Что значит «натощак»?"], a: "Один. После первого ореха вы уже не натощак.", tags: ["age-kids", "age-adult", "type-trick"] }
+];
+
+/* ---------- Состояние ---------- */
+const EPOCH = Date.UTC(2026, 10, 1); // данетка № 1 — 1 ноября 2026
+const DAY = 86400000;
+const AGE_GROUP = "Возраст";
+const GROUP_ORDER = ["Возраст", "Настроение", "Тип"];
+const TODAY = (() => { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / DAY); })();
+
+const store = {
+  get(k, f) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch (e) { return f; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+const S = { puzzles: BUNDLED, tags: BUNDLED_TAGS, votes: {}, db: null, uid: null, isAdmin: false, canRate: false, live: false, status: "" };
+const UI = {
+  day: TODAY,
+  age: store.get("danetka-age", "age-kids"),
+  hints: {}, ans: {},
+  cat: { q: "", sel: new Set(), sort: "rating", open: new Set() },
+  editing: null, // id данетки в редакторе, "new" или null
+  armed: null
+};
+
+/* ---------- Помощники ---------- */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, "");
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; el.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return el;
+}
+const $ = id => document.getElementById(id);
+function appendAll(el, ...kids) { el.append(...kids.flat().filter(c => c != null && c !== false)); }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove("show"), 2200); }
+function plural(n, a, b, c) { const m10 = n % 10, m100 = n % 100; return n + " " + ((m10 === 1 && m100 !== 11) ? a : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? b : c); }
+function fmt(x) { return x.toFixed(1).replace(".", ","); }
+function hash(s) { let x = 2166136261; for (const c of s) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); } return x >>> 0; }
+function tagById(id) { return S.tags.find(t => t.id === id); }
+function sortTags(list) { return [...list].sort((a, b) => (a.order || 0) - (b.order || 0) || a.label.localeCompare(b.label, "ru")); }
+function groups() {
+  const m = new Map();
+  for (const t of sortTags(S.tags)) { if (!m.has(t.group)) m.set(t.group, []); m.get(t.group).push(t); }
+  const gi = g => { const i = GROUP_ORDER.indexOf(g); return i < 0 ? 99 : i; };
+  return [...m.entries()].sort((a, b) => gi(a[0]) - gi(b[0]) || a[0].localeCompare(b[0], "ru"));
+}
+function ageTags() { return sortTags(S.tags.filter(t => t.group === AGE_GROUP)); }
+function tagPills(p) { return h("span", { class: "pills" }, sortTags(p.tags.map(tagById).filter(Boolean)).map(t => h("span", { class: "pill", text: t.label }))); }
+
+function solvedSet() { return store.get("danetka-solved-v2", {}); }
+function isSolved(id) { return !!solvedSet()[id]; }
+function toggleSolved(id) { const s = solvedSet(); if (s[id]) delete s[id]; else s[id] = 1; store.set("danetka-solved-v2", s); }
+
+function ratingOf(pid) {
+  let sum = 0, n = 0;
+  for (const m of Object.values(S.votes)) { const x = Number(m[pid]); if (x >= 1 && x <= 5) { sum += x; n++; } }
+  const mineRaw = S.uid && S.votes[S.uid] ? Number(S.votes[S.uid][pid]) : 0;
+  return { avg: n ? sum / n : 0, n, mine: mineRaw >= 1 && mineRaw <= 5 ? mineRaw : 0 };
+}
+
+function dailyPick(day, ageId) {
+  const pool = S.puzzles.filter(p => !ageId || p.tags.includes(ageId)).sort((a, b) => hash(a.id) - hash(b.id) || (a.id < b.id ? -1 : 1));
+  if (!pool.length) return null;
+  return pool[((day % pool.length) + pool.length) % pool.length];
+}
+
+async function copyPuzzle(p) {
+  const text = "Данетка: «" + p.title + "»\n\n" + p.q + "\n\nСпрашивай — отвечу только «да», «нет» или «неважно».";
+  try { await navigator.clipboard.writeText(text); toast("Условие скопировано, ответ — нет"); }
+  catch (e) {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {}
+    ta.remove(); toast(ok ? "Условие скопировано" : "Не получилось скопировать — выделите текст вручную");
+  }
+}
+
+/* ---------- Оценки (Supabase, без регистрации: один голос с устройства) ---------- */
+const RATINGS_ON = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
+function deviceId() {
+  let id = store.get("danetka-device", "");
+  if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)); store.set("danetka-device", id); }
+  return id;
+}
+function sbFetch(path, opts) {
+  const base = CONFIG.SUPABASE_URL.replace(/\/+$/, "");
+  return fetch(base + "/rest/v1/" + path, Object.assign({}, opts, {
+    headers: Object.assign({ apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: "Bearer " + CONFIG.SUPABASE_ANON_KEY, "Content-Type": "application/json" }, (opts && opts.headers) || {})
+  }));
+}
+async function loadVotes() {
+  const r = await sbFetch("votes?select=device_id,puzzle_id,stars&limit=100000");
+  if (!r.ok) throw new Error("votes " + r.status);
+  const v = {};
+  for (const row of await r.json()) { (v[row.device_id] = v[row.device_id] || {})[row.puzzle_id] = row.stars; }
+  S.votes = v;
+}
+let voteChain = Promise.resolve();
+function rate(pid, n) {
+  if (!S.canRate) return;
+  const mine = Object.assign({}, S.votes[S.uid] || {});
+  mine[pid] = n;
+  S.votes = Object.assign({}, S.votes, { [S.uid]: mine });
+  refresh();
+  voteChain = voteChain.then(async () => {
+    const r = await sbFetch("votes?on_conflict=device_id,puzzle_id", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ device_id: S.uid, puzzle_id: pid, stars: n, updated_at: new Date().toISOString() })
+    });
+    if (!r.ok) throw new Error("vote " + r.status);
+    toast("Спасибо за оценку");
+  }).catch(() => { toast("Оценка не сохранилась, попробуйте ещё раз"); });
+}
+
+/* ---------- Карточка данетки ---------- */
+function puzzleBody(p) {
+  const wrap = h("div", { class: "pbody" });
+  const redraw = () => wrap.replaceWith(puzzleBody(p));
+  const shown = UI.hints[p.id] || 0;
+  const left = p.hints.length - shown;
+  const solved = isSolved(p.id);
+  appendAll(wrap,
+    h("p", { class: "cond", text: p.q }),
+    h("div", { class: "stack" }, p.hints.slice(0, shown).map((t, i) =>
+      h("div", { class: "reveal hint" }, h("span", { class: "lbl", text: "Подсказка " + (i + 1) }), h("p", { text: t })))),
+    UI.ans[p.id] ? h("div", { class: "reveal answer" }, h("span", { class: "lbl", text: "Ответ" }), h("p", { text: p.a })) : null,
+    h("div", { class: "actions" },
+      p.hints.length ? h("button", { class: "btn", disabled: left <= 0, onclick: () => { UI.hints[p.id] = shown + 1; redraw(); } }, left > 0 ? "Подсказка (" + left + ")" : "Подсказок больше нет") : null,
+      h("button", { class: "btn primary", onclick: () => { UI.ans[p.id] = !UI.ans[p.id]; redraw(); } }, UI.ans[p.id] ? "Скрыть ответ" : "Показать ответ"),
+      h("button", { class: "btn" + (solved ? " done" : ""), onclick: () => { toggleSolved(p.id); redraw(); refreshStats(); } }, solved ? "✓ Разгадали" : "Разгадали"),
+      h("button", { class: "btn", onclick: () => copyPuzzle(p) }, "Скопировать условие")),
+    ratingRow(p)
+  );
+  return wrap;
+}
+function ratingRow(p) {
+  if (!RATINGS_ON) return null;
+  const r = ratingOf(p.id);
+  const shownStars = r.mine || Math.round(r.avg);
+  const stars = h("div", { class: "stars", role: "group", "aria-label": S.canRate ? "Ваша оценка" : "Средняя оценка" });
+  for (let i = 1; i <= 5; i++) {
+    stars.append(h("button", { class: "star" + (shownStars >= i ? " on" : ""), "aria-label": "Оценить на " + i + " из 5", "aria-pressed": String(r.mine === i), disabled: !S.canRate, onclick: () => rate(p.id, i) }, "★"));
+  }
+  let meta = r.n ? fmt(r.avg) + " · " + plural(r.n, "оценка", "оценки", "оценок") : (S.canRate ? "Оцените первым" : "Пока без оценок");
+  if (r.mine) meta += " · ваша: " + r.mine;
+  return h("div", { class: "rating" }, stars, h("span", { class: "rmeta", text: meta }));
+}
+
+/* ---------- Сегодня ---------- */
+function renderToday(root) {
+  const day = UI.day;
+  const date = new Date(EPOCH + day * DAY);
+  const ages = ageTags();
+  if (UI.age && !ages.some(t => t.id === UI.age)) UI.age = "";
+  const p = dailyPick(day, UI.age);
+  const setAge = id => { UI.age = id; store.set("danetka-age", id); renderView(); };
+
+  appendAll(root,
+    h("div", { class: "datebar" },
+      h("button", { class: "iconbtn", "aria-label": "Предыдущий день", disabled: day <= 0, onclick: () => { UI.day--; renderView(); } }, "‹"),
+      h("div", { class: "when" },
+        h("b", { text: date.toLocaleDateString("ru-RU", { day: "numeric", month: "long", timeZone: "UTC" }) }),
+        h("span", { text: day === TODAY ? "сегодня" : date.toLocaleDateString("ru-RU", { weekday: "long", timeZone: "UTC" }) })),
+      h("button", { class: "iconbtn", "aria-label": "Следующий день", disabled: day >= TODAY, onclick: () => { UI.day++; renderView(); } }, "›")),
+    h("div", { class: "chips", role: "group", "aria-label": "Для кого" },
+      ages.map(t => h("button", { class: "chip", "aria-pressed": String(UI.age === t.id), onclick: () => setAge(t.id) }, t.label)),
+      h("button", { class: "chip", "aria-pressed": String(UI.age === ""), onclick: () => setAge("") }, "Всем")),
+    p ? h("article", { class: "card" },
+          h("div", { class: "meta" }, h("span", { text: "№ " + (day + 1) }), tagPills(p)),
+          h("h2", { text: p.title }),
+          puzzleBody(p))
+      : h("article", { class: "card" }, h("p", { class: "note", text: "Для этого возраста данеток пока нет. Выберите другой." })),
+    statsBlock(),
+    h("section", { class: "rules" },
+      h("h3", { text: "Как играть" }),
+      h("ol", {}, h("li", { text: "Ведущий читает условие вслух. Ответ знает только он." }),
+        h("li", { text: "Остальные задают вопросы, на которые можно ответить одним словом." }),
+        h("li", { text: RATINGS_ON ? "Застряли — откройте подсказку. Разгадали — отметьте и поставьте оценку." : "Застряли — откройте подсказку. Разгадали — отметьте." })),
+      h("div", { class: "answers" }, h("span", { class: "a1", text: "Да" }), h("span", { class: "a2", text: "Нет" }), h("span", { text: "Неважно" }))),
+    supportBlock()
+  );
+}
+function supportBlock() {
+  if (!CONFIG.SUPPORT_URL) return null;
+  return h("section", { class: "card support" },
+    h("h3", { text: "Нравится играть?" }),
+    h("p", { class: "note", text: "Новая данетка появляется каждый день. Если хотите поддержать проект, можно угостить автора кофе." }),
+    h("div", { class: "actions" }, h("a", { class: "btn primary", href: CONFIG.SUPPORT_URL, target: "_blank", rel: "noopener" }, "☕ " + CONFIG.SUPPORT_TEXT)));
+}
+function statsBlock() {
+  const solved = Object.keys(solvedSet()).filter(id => S.puzzles.some(p => p.id === id)).length;
+  return h("div", { class: "stats", id: "stats" },
+    h("div", { class: "stat" }, h("b", { text: String(solved) }), h("span", { text: "разгадано вами" })),
+    h("div", { class: "stat" }, h("b", { text: String(S.puzzles.length) }), h("span", { text: "данеток в каталоге" })));
+}
+function refreshStats() { const s = $("stats"); if (s) s.replaceWith(statsBlock()); }
+
+/* ---------- Каталог ---------- */
+function catalogMatches() {
+  const c = UI.cat;
+  const q = c.q.trim().toLowerCase();
+  const selByGroup = new Map();
+  for (const id of c.sel) { const t = tagById(id); if (!t) continue; if (!selByGroup.has(t.group)) selByGroup.set(t.group, []); selByGroup.get(t.group).push(id); }
+  let list = S.puzzles.filter(p => {
+    if (q && !(p.title + " " + p.q).toLowerCase().includes(q)) return false;
+    for (const ids of selByGroup.values()) if (!ids.some(id => p.tags.includes(id))) return false;
+    return true;
+  });
+  const byTitle = (a, b) => a.title.localeCompare(b.title, "ru");
+  if (c.sort === "rating") list.sort((a, b) => { const ra = ratingOf(a.id), rb = ratingOf(b.id); return rb.avg - ra.avg || rb.n - ra.n || byTitle(a, b); });
+  else if (c.sort === "new") list.sort((a, b) => (b.created || 0) - (a.created || 0) || (a.id < b.id ? 1 : -1));
+  else list.sort(byTitle);
+  return list;
+}
+function renderCatalog(root) {
+  const c = UI.cat;
+  const search = h("input", { type: "search", id: "catSearch", placeholder: "Поиск по названию и условию", "aria-label": "Поиск", value: c.q });
+  search.addEventListener("input", () => { c.q = search.value; renderCatalogList(); });
+  const sort = h("select", { id: "catSort", "aria-label": "Сортировка" },
+    [["rating", "По рейтингу"], ["new", "Сначала новые"], ["abc", "По алфавиту"]].map(([v, l]) => h("option", { value: v, selected: c.sort === v }, l)));
+  sort.addEventListener("change", () => { c.sort = sort.value; renderCatalogList(); });
+  root.append(
+    h("div", { class: "toolbar" }, search, sort),
+    h("div", { id: "catFilters", class: "stack" }),
+    h("p", { class: "found", id: "catFound" }),
+    h("div", { class: "list", id: "catList" })
+  );
+  renderCatalogFilters();
+  renderCatalogList();
+}
+function renderCatalogFilters() {
+  const box = $("catFilters"); if (!box) return;
+  box.replaceChildren();
+  for (const [g, tags] of groups()) {
+    box.append(h("div", { class: "fgroup" }, h("span", { class: "glbl", text: g }),
+      h("div", { class: "chips" }, tags.map(t => {
+        const n = S.puzzles.filter(p => p.tags.includes(t.id)).length;
+        return h("button", { class: "chip" + (n ? "" : " empty"), "aria-pressed": String(UI.cat.sel.has(t.id)), onclick: () => {
+          if (UI.cat.sel.has(t.id)) UI.cat.sel.delete(t.id); else UI.cat.sel.add(t.id);
+          renderCatalogFilters(); renderCatalogList();
+        } }, t.label, h("span", { class: "cnt", text: String(n) }));
+      }))));
+  }
+  if (UI.cat.sel.size) box.append(h("div", {}, h("button", { class: "btn", onclick: () => { UI.cat.sel.clear(); renderCatalogFilters(); renderCatalogList(); } }, "Сбросить фильтры")));
+}
+function renderCatalogList() {
+  const list = $("catList"); if (!list) return;
+  const items = catalogMatches();
+  $("catFound").textContent = "Найдено: " + items.length + " из " + S.puzzles.length;
+  list.replaceChildren(...items.map(p => {
+    const r = ratingOf(p.id);
+    const open = UI.cat.open.has(p.id);
+    const item = h("div", { class: "item" },
+      h("button", { class: "head", "aria-expanded": String(open), onclick: () => { if (open) UI.cat.open.delete(p.id); else UI.cat.open.add(p.id); renderCatalogList(); } },
+        h("span", { class: "row1" },
+          h("span", { class: "ttl", text: (isSolved(p.id) ? "✓ " : "") + p.title }),
+          RATINGS_ON ? h("span", { class: "mini" }, r.n ? [h("b", { text: "★" }), " " + fmt(r.avg) + " (" + r.n + ")"] : "без оценок") : null),
+        tagPills(p)),
+      open ? puzzleBody(p) : null);
+    return item;
+  }));
+  if (!items.length) list.append(h("p", { class: "note", text: "Ничего не нашлось. Уберите часть фильтров или измените запрос." }));
+}
+
+/* ---------- Админка ---------- */
+function renderAdmin(root) {
+  if (!S.isAdmin) {
+    root.append(h("div", { class: "card" }, h("h3", { text: "Только для администратора" }),
+      h("p", { class: "note", text: "Новые данетки добавляются через рабочую версию сайта." })));
+    return;
+  }
+  root.append(
+    h("div", { id: "editor" }),
+    h("section", { class: "card" }, h("h3", { text: "Категории" }), h("div", { id: "tagAdmin", class: "stack" }), addTagForm()),
+    h("section", { class: "card" },
+      h("div", { class: "meta" }, h("h3", { text: "Данетки" }), h("button", { class: "btn primary", onclick: () => openEditor("new") }, "Новая данетка")),
+      h("div", { id: "puzzleAdmin" }))
+  );
+  renderTagAdmin(); renderPuzzleAdmin(); renderEditor();
+}
+function renderTagAdmin() {
+  const box = $("tagAdmin"); if (!box) return;
+  box.replaceChildren(...groups().map(([g, tags]) => h("div", { class: "fgroup" }, h("span", { class: "glbl", text: g }),
+    h("div", { class: "chips" }, tags.map(t => {
+      const armed = UI.armed === "tag:" + t.id;
+      const n = S.puzzles.filter(p => p.tags.includes(t.id)).length;
+      return h("span", { class: "tagdel" }, t.label + " · " + n,
+        h("button", { class: armed ? "armed" : "", "aria-label": armed ? "Подтвердить удаление " + t.label : "Удалить " + t.label, onclick: () => deleteTag(t) }, armed ? "удалить?" : "✕"));
+    })))));
+}
+function addTagForm() {
+  const groupsList = h("datalist", { id: "groupList" }, groups().map(([g]) => h("option", { value: g })));
+  const label = h("input", { type: "text", id: "newTagLabel", placeholder: "Название, например «Про животных»", "aria-label": "Название категории" });
+  const group = h("input", { type: "text", id: "newTagGroup", list: "groupList", placeholder: "Группа: Возраст, Тип…", "aria-label": "Группа" });
+  const form = h("form", { class: "addtag" }, label, group, h("button", { class: "btn primary", type: "submit" }, "Добавить"), groupsList);
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const l = label.value.trim(), g = group.value.trim();
+    if (!l || !g) { toast("Укажите название и группу"); return; }
+    if (S.tags.some(t => t.label.toLowerCase() === l.toLowerCase() && t.group === g)) { toast("Такая категория уже есть"); return; }
+    const order = Math.max(0, ...S.tags.filter(t => t.group === g).map(t => t.order || 0)) + 1;
+    const id = "t-" + Date.now().toString(36);
+    try { await S.db.doc("tags/" + id).set({ label: l, group: g, order }); label.value = ""; toast("Категория добавлена"); }
+    catch (err) { toast("Не получилось сохранить категорию"); }
+  });
+  return form;
+}
+async function deleteTag(t) {
+  if (UI.armed !== "tag:" + t.id) { UI.armed = "tag:" + t.id; renderTagAdmin(); return; }
+  UI.armed = null;
+  try { await S.db.doc("tags/" + t.id).delete(); toast("Категория удалена"); }
+  catch (e) { toast("Не получилось удалить категорию"); renderTagAdmin(); }
+}
+function renderPuzzleAdmin() {
+  const box = $("puzzleAdmin"); if (!box) return;
+  const list = [...S.puzzles].sort((a, b) => (b.created || 0) - (a.created || 0) || (a.id < b.id ? 1 : -1));
+  box.replaceChildren(...list.map(p => h("div", { class: "arow" },
+    h("div", {}, h("div", { text: p.title }), h("div", { class: "sub", text: p.tags.map(tagById).filter(Boolean).map(t => t.label).join(", ") || "без категорий" })),
+    h("button", { class: "btn", onclick: () => openEditor(p.id) }, "Изменить"))));
+}
+function openEditor(id) { UI.editing = id; UI.armed = null; renderEditor(); $("editor").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }
+function renderEditor() {
+  const box = $("editor"); if (!box) return;
+  box.replaceChildren();
+  if (!UI.editing) return;
+  const isNew = UI.editing === "new";
+  const p = isNew ? { id: "", title: "", q: "", hints: [], a: "", tags: UI.age ? [UI.age] : [] } : S.puzzles.find(x => x.id === UI.editing);
+  if (!p) { UI.editing = null; return; }
+  const title = h("input", { type: "text", id: "edTitle", value: p.title });
+  const q = h("textarea", { id: "edQ", rows: "4" }); q.value = p.q;
+  const hints = h("textarea", { id: "edHints", rows: "3" }); hints.value = p.hints.join("\n");
+  const a = h("textarea", { id: "edA", rows: "3" }); a.value = p.a;
+  const checks = groups().map(([g, tags]) => h("div", { class: "fgroup" }, h("span", { class: "glbl", text: g }),
+    h("div", { class: "checks" }, tags.map(t => h("label", {}, h("input", { type: "checkbox", value: t.id, id: "edTag-" + t.id, checked: p.tags.includes(t.id) }), t.label)))));
+  const armed = UI.armed === "puz:" + p.id;
+  const form = h("form", { class: "card" },
+    h("h3", { text: isNew ? "Новая данетка" : "Редактирование" }),
+    h("div", { class: "field" }, h("label", { for: "edTitle", text: "Название" }), title),
+    h("div", { class: "field" }, h("label", { for: "edQ", text: "Условие" }), q),
+    h("div", { class: "field" }, h("label", { for: "edHints", text: "Подсказки" }), hints, h("small", { text: "Каждая подсказка с новой строки, от самой мягкой к самой прямой." })),
+    h("div", { class: "field" }, h("label", { for: "edA", text: "Ответ" }), a),
+    h("div", { class: "field" }, h("span", { class: "flbl", text: "Категории" }), checks),
+    h("div", { class: "actions" },
+      h("button", { class: "btn primary", type: "submit" }, "Сохранить"),
+      h("button", { class: "btn", type: "button", onclick: () => { UI.editing = null; renderEditor(); } }, "Отмена"),
+      isNew ? null : h("button", { class: "btn danger", type: "button", onclick: () => deletePuzzle(p) }, armed ? "Точно удалить?" : "Удалить")));
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const data = {
+      title: title.value.trim(), q: q.value.trim(), a: a.value.trim(),
+      hints: hints.value.split("\n").map(s => s.trim()).filter(Boolean),
+      tags: [...form.querySelectorAll('input[type="checkbox"]:checked')].map(x => x.value),
+      created: p.created || Date.now()
+    };
+    if (!data.title || !data.q || !data.a) { toast("Заполните название, условие и ответ"); return; }
+    const id = isNew ? "p-" + Date.now().toString(36) : p.id;
+    try { await S.db.doc("puzzles/" + id).set(data); UI.editing = null; renderEditor(); toast("Сохранено"); }
+    catch (err) { toast("Не получилось сохранить. Проверьте связь и попробуйте ещё раз"); }
+  });
+  box.append(form);
+}
+async function deletePuzzle(p) {
+  if (UI.armed !== "puz:" + p.id) { UI.armed = "puz:" + p.id; renderEditor(); return; }
+  try { await S.db.doc("puzzles/" + p.id).delete(); UI.editing = null; UI.armed = null; renderEditor(); toast("Данетка удалена"); }
+  catch (e) { toast("Не получилось удалить"); }
+}
+
+/* ---------- Маршруты и отрисовка ---------- */
+function route() { const r = location.hash.slice(1); return ["today", "catalog", "admin"].includes(r) ? r : "today"; }
+function renderTabs() {
+  const r = route();
+  const tabs = [["today", "Сегодня"], ["catalog", "Каталог"]];
+  if (S.isAdmin) tabs.push(["admin", "Админка"]);
+  $("tabs").replaceChildren(...tabs.map(([id, l]) => h("a", { href: "#" + id, "aria-current": r === id ? "page" : false }, l)));
+}
+function renderView() {
+  const root = $("view"); root.replaceChildren();
+  const r = route();
+  if (r === "catalog") renderCatalog(root); else if (r === "admin") renderAdmin(root); else renderToday(root);
+  $("status").textContent = S.status;
+}
+// Обновление после новых данных из базы: не трогаем поля ввода
+function refresh() {
+  renderTabs();
+  const r = route();
+  if (r === "catalog") { renderCatalogFilters(); renderCatalogList(); }
+  else if (r === "admin") { if ($("tagAdmin")) { renderTagAdmin(); renderPuzzleAdmin(); } else renderView(); }
+  else renderView();
+  $("status").textContent = S.status;
+}
+window.addEventListener("hashchange", () => { renderTabs(); renderView(); });
+
+/* ---------- Подключение базы ---------- */
+function cleanPuzzle(d) {
+  const x = d.data() || {};
+  return { id: d.id, title: String(x.title || "Без названия"), q: String(x.q || ""), a: String(x.a || ""),
+    hints: Array.isArray(x.hints) ? x.hints.map(String).filter(Boolean) : [],
+    tags: Array.isArray(x.tags) ? x.tags.map(String) : [], created: Number(x.created) || 0 };
+}
+function cleanTag(d) { const x = d.data() || {}; return { id: d.id, label: String(x.label || d.id), group: String(x.group || "Другое"), order: Number(x.order) || 0 }; }
+
+async function connect() {
+  if (!RATINGS_ON) return;
+  S.uid = deviceId();
+  try { await loadVotes(); S.canRate = true; }
+  catch (e) { S.canRate = false; S.status = "Оценки сейчас недоступны."; }
+  refresh();
+}
+
+renderTabs();
+renderView();
+connect().catch(() => {});
+</script>
+</body>
+</html>

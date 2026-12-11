@@ -8,6 +8,12 @@
 <meta property="og:title" content="Данетка дня">
 <meta property="og:description" content="Новая загадка «да/нет» каждый день: для детей, семьи и взрослых.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://danetki.netlify.app/">
+<meta property="og:image" content="https://danetki.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%A1%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -142,7 +148,13 @@ textarea { resize: vertical; min-height: 80px; }
 .note { color: var(--muted); font-size: 14px; margin: 0; }
 
 a.btn { text-decoration: none; display: inline-block; }
-.support { border-color: var(--lamp); }
+.support { border-color: var(--lamp); background: var(--lamp-soft); position: relative; }
+.support .x { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; border-radius: 10px; }
+.support p { margin: 0; }
+.thanks { margin: 0; color: var(--muted); font-size: 14px; }
+.thanks a, footer.foot a { color: inherit; font-weight: 600; }
+.share { display: flex; flex-wrap: wrap; gap: 8px; }
+.share a.btn, .share button.btn { font-size: 14px; padding: 7px 12px; }
 footer.foot { color: var(--muted); font-size: 13px; text-align: center; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 15px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: calc(100% - 32px); }
 .toast.show { opacity: 1; }
@@ -160,7 +172,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   <nav class="tabs" id="tabs"></nav>
   <div id="view" class="view"></div>
   <p class="note" id="status"></p>
-  <footer class="foot">Данетка дня · новая загадка каждый день</footer>
+  <footer class="foot" id="foot">Данетка дня · новая загадка каждый день</footer>
 </main>
 <div class="toast" id="toast" role="status"></div>
 
@@ -169,7 +181,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 const CONFIG = {
   // Ссылка на вашу страницу Ko-fi / Buy Me a Coffee. Пусто — кнопка поддержки скрыта.
   SUPPORT_URL: "",
-  SUPPORT_TEXT: "Угостить автора кофе",
+  SUPPORT_TEXT: "Поддержать автора",
+  // Цель сбора: одна короткая фраза в карточке поддержки.
+  SUPPORT_GOAL: "Каждый донат — это новые данетки на сайте. Цель — ещё 30 историй к Новому году.",
+  SITE_URL: "https://danetki.netlify.app/",
   // Supabase для оценок звёздами. Пусто — звёзды скрыты.
   SUPABASE_URL: "",       // вида https://abcd1234.supabase.co
   SUPABASE_ANON_KEY: ""   // ключ «anon public» из Project Settings → API
@@ -237,7 +252,8 @@ const S = { puzzles: BUNDLED, tags: BUNDLED_TAGS, votes: {}, db: null, uid: null
 const UI = {
   day: TODAY,
   age: store.get("danetka-age", "age-kids"),
-  hints: {}, ans: {},
+  hints: {}, ans: {}, share: {},
+  supportCard: null, supportClosed: false,
   cat: { q: "", sel: new Set(), sort: "rating", open: new Set() },
   editing: null, // id данетки в редакторе, "new" или null
   armed: null
@@ -290,14 +306,69 @@ function dailyPick(day, ageId) {
   return pool[((day % pool.length) + pool.length) % pool.length];
 }
 
-async function copyPuzzle(p) {
-  const text = "Данетка: «" + p.title + "»\n\n" + p.q + "\n\nСпрашивай — отвечу только «да», «нет» или «неважно».";
-  try { await navigator.clipboard.writeText(text); toast("Условие скопировано, ответ — нет"); }
+function puzzleUrl(p) { return CONFIG.SITE_URL + "#d/" + p.id; }
+function shareText(p) { return "Данетка «" + p.title + "»\n\n" + p.q + "\n\nСможешь разгадать? Задавай вопросы, на которые можно ответить «да» или «нет»."; }
+async function copyText(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); toast(okMsg); }
   catch (e) {
     const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
     let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {}
-    ta.remove(); toast(ok ? "Условие скопировано" : "Не получилось скопировать — выделите текст вручную");
+    ta.remove(); toast(ok ? okMsg : "Не получилось скопировать — выделите текст вручную");
   }
+}
+// Телефон: системное меню «Поделиться». Компьютер: показываем кнопки мессенджеров.
+async function sharePuzzle(p, showPanel) {
+  const touch = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  if (navigator.share && touch) {
+    try { await navigator.share({ title: "Данетка «" + p.title + "»", text: shareText(p), url: puzzleUrl(p) }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  showPanel();
+}
+function sharePanel(p) {
+  const url = puzzleUrl(p), text = shareText(p), enc = encodeURIComponent;
+  const link = (label, href) => h("a", { class: "btn", href, target: "_blank", rel: "noopener" }, label);
+  return h("div", { class: "share" },
+    link("Telegram", "https://t.me/share/url?url=" + enc(url) + "&text=" + enc(text)),
+    link("WhatsApp", "https://wa.me/?text=" + enc(text + "\n" + url)),
+    link("ВКонтакте", "https://vk.com/share.php?url=" + enc(url) + "&title=" + enc("Данетка «" + p.title + "»")),
+    h("button", { class: "btn", onclick: () => copyText(text + "\n" + url, "Условие и ссылка скопированы, ответа там нет") }, "Скопировать"));
+}
+
+/* ---------- Поддержка автора ----------
+   Тихая строка под каждым открытым ответом. Карточка с целью — не чаще раза за визит,
+   после первого открытого ответа; закрыли — прячем на 7 дней, перешли к оплате — на 30. */
+const SUPPORT_ON = !!CONFIG.SUPPORT_URL;
+function supportSnoozed() { return Date.now() < store.get("danetka-support-until", 0); }
+function snoozeSupport(days) { store.set("danetka-support-until", Date.now() + days * DAY); }
+function supportCardSeen() { try { return sessionStorage.getItem("danetka-support-seen") === "1"; } catch (e) { return false; } }
+function markSupportCardSeen() { try { sessionStorage.setItem("danetka-support-seen", "1"); } catch (e) {} }
+function supportLink(text, cls) {
+  return h("a", { class: cls || "", href: CONFIG.SUPPORT_URL, target: "_blank", rel: "noopener", onclick: () => snoozeSupport(30) }, text);
+}
+function supportLine() {
+  if (!SUPPORT_ON) return null;
+  return h("p", { class: "thanks" }, "Понравилась данетка? ", supportLink("☕ " + CONFIG.SUPPORT_TEXT));
+}
+function supportCard(onClose) {
+  return h("section", { class: "card support", "aria-label": "Поддержать проект" },
+    h("button", { class: "x", "aria-label": "Закрыть", onclick: () => { snoozeSupport(7); onClose(); } }, "✕"),
+    h("h3", { text: "Нравится играть?" }),
+    h("p", { text: "Привет! Данетки на этом сайте я собираю сам, без рекламы. " + CONFIG.SUPPORT_GOAL }),
+    h("p", { class: "note", text: "Любая сумма помогает: 100, 200 или 300 ₽ — как вам удобно." }),
+    h("div", { class: "actions" }, supportLink("☕ " + CONFIG.SUPPORT_TEXT, "btn primary")));
+}
+// Карточка привязывается к той данетке, где её впервые показали за этот визит.
+function supportCardFor(pid) {
+  if (!SUPPORT_ON) return false;
+  if (UI.supportCard === pid) return true;
+  if (UI.supportCard || supportCardSeen() || supportSnoozed()) return false;
+  UI.supportCard = pid; markSupportCardSeen(); return true;
+}
+function renderFooter() {
+  const f = $("foot"); if (!f) return;
+  f.replaceChildren("Данетка дня · новая загадка каждый день");
+  if (SUPPORT_ON) f.append(" · ", supportLink("поддержать проект"));
 }
 
 /* ---------- Оценки (Supabase, без регистрации: один голос с устройства) ---------- */
@@ -350,11 +421,14 @@ function puzzleBody(p) {
     h("div", { class: "stack" }, p.hints.slice(0, shown).map((t, i) =>
       h("div", { class: "reveal hint" }, h("span", { class: "lbl", text: "Подсказка " + (i + 1) }), h("p", { text: t })))),
     UI.ans[p.id] ? h("div", { class: "reveal answer" }, h("span", { class: "lbl", text: "Ответ" }), h("p", { text: p.a })) : null,
+    UI.ans[p.id] && !supportCardFor(p.id) ? supportLine() : null,
+    UI.ans[p.id] && supportCardFor(p.id) && !UI.supportClosed ? supportCard(() => { UI.supportClosed = true; redraw(); }) : null,
     h("div", { class: "actions" },
       p.hints.length ? h("button", { class: "btn", disabled: left <= 0, onclick: () => { UI.hints[p.id] = shown + 1; redraw(); } }, left > 0 ? "Подсказка (" + left + ")" : "Подсказок больше нет") : null,
       h("button", { class: "btn primary", onclick: () => { UI.ans[p.id] = !UI.ans[p.id]; redraw(); } }, UI.ans[p.id] ? "Скрыть ответ" : "Показать ответ"),
       h("button", { class: "btn" + (solved ? " done" : ""), onclick: () => { toggleSolved(p.id); redraw(); refreshStats(); } }, solved ? "✓ Разгадали" : "Разгадали"),
-      h("button", { class: "btn", onclick: () => copyPuzzle(p) }, "Скопировать условие")),
+      h("button", { class: "btn", "aria-expanded": String(!!UI.share[p.id]), onclick: () => sharePuzzle(p, () => { UI.share[p.id] = !UI.share[p.id]; redraw(); }) }, "Поделиться")),
+    UI.share[p.id] ? sharePanel(p) : null,
     ratingRow(p)
   );
   return wrap;
@@ -403,15 +477,7 @@ function renderToday(root) {
         h("li", { text: "Остальные задают вопросы, на которые можно ответить одним словом." }),
         h("li", { text: RATINGS_ON ? "Застряли — откройте подсказку. Разгадали — отметьте и поставьте оценку." : "Застряли — откройте подсказку. Разгадали — отметьте." })),
       h("div", { class: "answers" }, h("span", { class: "a1", text: "Да" }), h("span", { class: "a2", text: "Нет" }), h("span", { text: "Неважно" }))),
-    supportBlock()
   );
-}
-function supportBlock() {
-  if (!CONFIG.SUPPORT_URL) return null;
-  return h("section", { class: "card support" },
-    h("h3", { text: "Нравится играть?" }),
-    h("p", { class: "note", text: "Новая данетка появляется каждый день. Если хотите поддержать проект, можно угостить автора кофе." }),
-    h("div", { class: "actions" }, h("a", { class: "btn primary", href: CONFIG.SUPPORT_URL, target: "_blank", rel: "noopener" }, "☕ " + CONFIG.SUPPORT_TEXT)));
 }
 function statsBlock() {
   const solved = Object.keys(solvedSet()).filter(id => S.puzzles.some(p => p.id === id)).length;
@@ -592,7 +658,20 @@ async function deletePuzzle(p) {
 }
 
 /* ---------- Маршруты и отрисовка ---------- */
-function route() { const r = location.hash.slice(1); return ["today", "catalog", "admin"].includes(r) ? r : "today"; }
+function route() { const r = location.hash.slice(1); if (r.startsWith("d/")) return "puzzle"; return ["today", "catalog", "admin"].includes(r) ? r : "today"; }
+function routePuzzle() { const id = decodeURIComponent(location.hash.slice(3)); return S.puzzles.find(p => p.id === id) || null; }
+// Отдельная данетка по ссылке #d/<id>: так ей делятся с друзьями.
+function renderPuzzlePage(root) {
+  const p = routePuzzle();
+  if (!p) { root.append(h("div", { class: "card" }, h("p", { class: "note", text: "Такой данетки нет. Загляните в каталог." }))); return; }
+  document.title = "Данетка «" + p.title + "»";
+  root.append(
+    h("article", { class: "card" }, h("div", { class: "meta" }, h("span", { text: "Данетка" }), tagPills(p)), h("h2", { text: p.title }), puzzleBody(p)),
+    h("section", { class: "rules" },
+      h("h3", { text: "Как играть" }),
+      h("p", { class: "note", text: "Ведущий читает условие вслух, остальные задают вопросы. Ведущий отвечает только «да», «нет» или «неважно»." })),
+    h("div", { class: "actions" }, h("a", { class: "btn primary", href: "#today" }, "Данетка дня"), h("a", { class: "btn", href: "#catalog" }, "Все данетки")));
+}
 function renderTabs() {
   const r = route();
   const tabs = [["today", "Сегодня"], ["catalog", "Каталог"]];
@@ -602,7 +681,8 @@ function renderTabs() {
 function renderView() {
   const root = $("view"); root.replaceChildren();
   const r = route();
-  if (r === "catalog") renderCatalog(root); else if (r === "admin") renderAdmin(root); else renderToday(root);
+  document.title = "Данетка дня";
+  if (r === "catalog") renderCatalog(root); else if (r === "admin") renderAdmin(root); else if (r === "puzzle") renderPuzzlePage(root); else renderToday(root);
   $("status").textContent = S.status;
 }
 // Обновление после новых данных из базы: не трогаем поля ввода
@@ -614,7 +694,7 @@ function refresh() {
   else renderView();
   $("status").textContent = S.status;
 }
-window.addEventListener("hashchange", () => { renderTabs(); renderView(); });
+window.addEventListener("hashchange", () => { renderTabs(); renderView(); window.scrollTo(0, 0); });
 
 /* ---------- Подключение базы ---------- */
 function cleanPuzzle(d) {
@@ -635,6 +715,7 @@ async function connect() {
 
 renderTabs();
 renderView();
+renderFooter();
 connect().catch(() => {});
 </script>
 </body>
